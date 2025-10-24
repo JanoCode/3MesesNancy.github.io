@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feliz 3 meses mi amor</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at bottom, #00111a 0%, #000814 100%);
+      overflow: hidden;
+      font-family: 'Poppins', sans-serif;
+      color: white;
+      font-size: 3rem;
+      position: relative;
+    }
+
+    .estrella {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      opacity: 0.8;
+      animation: titilar 2s infinite ease-in-out alternate;
+    }
+
+    @keyframes titilar {
+      from { opacity: 0.3; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1.2); }
+    }
+
+    #texto {
+      z-index: 3;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    #imagenFinal {
+      display: none;
+      opacity: 0;
+      width: 50%;
+      transition: opacity 2s ease;
+      filter: drop-shadow(0 0 25px #ff5555);
+      z-index: 3;
+    }
+
+    #fuegos {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    #flashBlanco, #fadeNegro {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 1s ease;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    #flashBlanco { background: white; }
+    #fadeNegro { background: black; }
+  </style>
+</head>
+<body>
+
+  <script>
+    // Generar estrellas
+    for (let i = 0; i < 100; i++) {
+      const estrella = document.createElement('div');
+      estrella.classList.add('estrella');
+      estrella.style.width = estrella.style.height = Math.random() * 2 + 'px';
+      estrella.style.top = Math.random() * 100 + '%';
+      estrella.style.left = Math.random() * 100 + '%';
+      estrella.style.animationDelay = Math.random() * 2 + 's';
+      document.body.appendChild(estrella);
+    }
+  </script>
+
+  <div id="texto"></div>
+  <img id="imagenFinal" src="RingNancy.gif" alt="Ring">
+  <canvas id="fuegos"></canvas>
+  <div id="flashBlanco"></div>
+  <div id="fadeNegro"></div>
+
+  <script>
+    const palabras = ["Felices 3 meses", "mi vida", "no imaginas", "lo feliz ", "que me hace", "pasar cada día", "a tu lado..", "te amo mi chanchi <3"];
+    const texto = document.getElementById("texto");
+    const imagen = document.getElementById("imagenFinal");
+    const flashBlanco = document.getElementById("flashBlanco");
+    const fadeNegro = document.getElementById("fadeNegro");
+    const canvas = document.getElementById("fuegos");
+    const ctx = canvas.getContext("2d");
+    let indice = 0;
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    function mostrarPalabra() {
+      if (indice < palabras.length) {
+        texto.textContent = palabras[indice];
+        texto.style.opacity = 1;
+
+        setTimeout(() => {
+          texto.style.opacity = 0;
+          indice++;
+          setTimeout(mostrarPalabra, 1000);
+        }, 1000);
+      } else {
+        setTimeout(() => {
+          flashBlanco.style.opacity = 1;
+          setTimeout(() => {
+            flashBlanco.style.opacity = 0;
+            fadeNegro.style.opacity = 1;
+            texto.style.display = "none";
+            setTimeout(() => {
+              mostrarManzana();
+            }, 1200);
+          }, 400);
+        }, 1000);
+      }
+    }
+
+    function mostrarManzana() {
+      imagen.style.display = "block";
+      setTimeout(() => {
+        fadeNegro.style.opacity = 0;
+        imagen.style.opacity = 1;
+        iniciarFuegos();
+      }, 1000);
+    }
+
+    mostrarPalabra();
+
+    // ==== Fuegos artificiales con estela ====
+    let lanzamientos = [];
+    let particulas = [];
+
+    class Cohete {
+      constructor(x, y, destinoY, color) {
+        this.x = x;
+        this.y = y;
+        this.destinoY = destinoY;
+        this.color = color;
+        this.velY = -(Math.random() * 5 + 8);
+        this.explotado = false;
+        this.trail = [];
+      }
+
+      actualizar() {
+        this.trail.push({x: this.x, y: this.y});
+        if (this.trail.length > 15) this.trail.shift();
+        this.y += this.velY;
+        if (this.y <= this.destinoY && !this.explotado) {
+          this.explotar();
+          this.explotado = true;
+        }
+      }
+
+      dibujar() {
+        ctx.beginPath();
+        for (let i = 0; i < this.trail.length - 1; i++) {
+          const op = i / this.trail.length;
+          ctx.strokeStyle = `${this.color}${Math.floor(255 * op).toString(16)}`;
+          ctx.lineWidth = 2;
+          ctx.moveTo(this.trail[i].x, this.trail[i].y);
+          ctx.lineTo(this.trail[i + 1].x, this.trail[i + 1].y);
+        }
+        ctx.stroke();
+        ctx.closePath();
+      }
+
+      explotar() {
+        const tipo = Math.floor(Math.random() * 4); // 0 círculo, 1 corazón, 2 estrella, 3 normal
+        const num = 80;
+        for (let i = 0; i < num; i++) {
+          const angulo = (Math.PI * 2 * i) / num;
+          let r = 1;
+          if (tipo === 1) { // corazón
+            const t = angulo;
+            const x = 16 * Math.pow(Math.sin(t), 3);
+            const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+            r = {x, y};
+          } else if (tipo === 2) { // estrella
+            const spikes = 5;
+            const radius1 = 1;
+            const radius2 = 2;
+            const angle = Math.PI / spikes;
+            r = i % 2 === 0 ? radius1 : radius2;
+          }
+          const vel = tipo === 1 ? {x: r.x, y: r.y} :
+                      {x: Math.cos(angulo) * (Math.random() * 3 + 2), y: Math.sin(angulo) * (Math.random() * 3 + 2)};
+          particulas.push(new Particula(this.x, this.y, vel.x, vel.y, this.color));
+        }
+      }
+    }
+
+    class Particula {
+      constructor(x, y, velX, velY, color) {
+        this.x = x;
+        this.y = y;
+        this.velX = velX;
+        this.velY = velY;
+        this.color = color;
+        this.vida = 100;
+      }
+
+      actualizar() {
+        this.x += this.velX;
+        this.y += this.velY;
+        this.velY += 0.05;
+        this.velX *= 0.98;
+        this.velY *= 0.98;
+        this.vida -= 1.5;
+      }
+
+      dibujar() {
+        ctx.globalAlpha = this.vida / 100;
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function animar() {
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      lanzamientos.forEach((cohete, i) => {
+        cohete.actualizar();
+        cohete.dibujar();
+        if (cohete.explotado) lanzamientos.splice(i, 1);
+      });
+
+      particulas.forEach((p, i) => {
+        p.actualizar();
+        p.dibujar();
+        if (p.vida <= 0) particulas.splice(i, 1);
+      });
+
+      requestAnimationFrame(animar);
+    }
+
+    function iniciarFuegos() {
+      animar();
+      setInterval(() => {
+        const x = Math.random() * canvas.width;
+        const color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+        lanzamientos.push(new Cohete(x, canvas.height, Math.random() * canvas.height / 2 + 100, color));
+      }, 900);
+    }
+
+    window.addEventListener("resize", () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+  </script>
+</body>
+</html>
